@@ -179,7 +179,10 @@ export function DonationSection() {
   if (!DONATION.enabled || DONATION.methods.length === 0) return null
 
   return (
-    <section aria-labelledby="donation-heading" className="relative mt-16 w-full sm:mt-24">
+    <section
+      aria-labelledby="donation-heading"
+      className="relative flex min-h-svh w-full flex-col justify-center py-16 sm:py-24"
+    >
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
