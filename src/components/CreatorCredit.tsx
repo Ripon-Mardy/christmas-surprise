@@ -1,4 +1,4 @@
-import { CREATOR } from '../config/site'
+import { CREATOR, PRIVACY_URL } from '../config/site'
 
 /** "Created by Santal Dev" — link target lives in src/config/site.ts. */
 export function CreatorCredit({ align = 'auto' }: { align?: 'auto' | 'center' }) {
@@ -14,6 +14,15 @@ export function CreatorCredit({ align = 'auto' }: { align?: 'auto' | 'center' })
         >
           {CREATOR.name}
           <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </p>
+      <p className="scene-text mt-1.5 text-[0.7rem] tracking-[0.06em] text-frost/55 sm:text-xs">
+        We don’t use cookies or collect personal details.{' '}
+        <a
+          href={PRIVACY_URL}
+          className="underline decoration-frost/30 underline-offset-2 transition-colors duration-300 hover:text-gold-bright hover:decoration-gold-bright"
+        >
+          Privacy Policy
         </a>
       </p>
     </footer>

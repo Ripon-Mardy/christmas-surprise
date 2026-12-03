@@ -49,6 +49,9 @@ export const CREATOR = {
   url: 'https://santaldev.com/',
 } as const
 
+/** Privacy policy page (a static file: public/privacy.html). */
+export const PRIVACY_URL = '/privacy.html'
+
 export const SHARE = {
   title: 'A Little Christmas Surprise 🎄',
   text: 'Open this for a little Christmas magic.',
