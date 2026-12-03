@@ -111,7 +111,7 @@ Link-preview crawlers don't run JavaScript, so the Open Graph tags are static in
 | --- | --- |
 | `og:title` | A Little Christmas Surprise 🎄 |
 | `og:description` | Someone sent you a little Christmas magic. Open it! |
-| `og:image` | `/og-image.jpg` (1200×630 JPG: Santa's sleigh, lights, snow and "Christmas is Almost Here!") |
+| `og:image` | `/og-image-v2.jpg` (1200×630 JPG: Santa's sleigh, lights, snow and "Christmas is Almost Here!") |
 | `og:url` | https://christmas-surprise-two.vercel.app/ |
 | `og:type` | website |
 
@@ -128,7 +128,7 @@ Link-preview crawlers don't run JavaScript, so the Open Graph tags are static in
 For a custom domain on Vercel, add `SITE_URL` under **Project → Settings → Environment Variables** and redeploy.
 
 **To change the preview image,** do either of these:
-- Replace `public/og-image.jpg` with your own 1200×630 JPG, keeping the same name.
+- Replace `public/og-image-v2.jpg` with your own 1200×630 JPG, keeping the same name.
 - Or use a screenshot of the scene: run `npm run build && npm run preview`, then in a second terminal run `npm run capture:preview`. It writes `public/images/christmas-preview.jpg`; point `og:image` and `twitter:image` in `index.html` at that file to use it.
 
 **After deploying,** paste your URL into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and click **Scrape Again**. Facebook caches previews, so do this again whenever you change the tags or the image.
@@ -189,7 +189,7 @@ src/
   hooks/                       useChristmasCountdown, useReducedMotion, useMusicPlayer
   utils/                       countdown maths, device quality tiers, music box
 public/
-  og-image.jpg                  Open Graph image (Facebook / Messenger preview)
+  og-image-v2.jpg               Open Graph image (Facebook / Messenger preview)
   images/christmas-preview.jpg  Screenshot of the scene (alternative preview image)
   images/apple-touch-icon.png   home-screen icon
   favicon.svg

@@ -1,6 +1,6 @@
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
-import { Canvas, useFrame } from '@react-three/fiber'
-import { memo, Suspense, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { memo, Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { QualitySettings } from '../../utils/device'
 import { CameraRig } from './CameraRig'
@@ -63,6 +63,33 @@ function ReflectionEnvironment() {
   )
 }
 
+/**
+ * Compiles every shader up front, including objects that start hidden (Santa's sleigh,
+ * the star flare), so their first appearance doesn't stall a frame mid-animation.
+ * Mounted after the reflection environment, whose envMap changes the shader variants.
+ */
+function ShaderPrewarm() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const hidden: THREE.Object3D[] = []
+      scene.traverse((o) => {
+        if (!o.visible) {
+          hidden.push(o)
+          o.visible = true
+        }
+      })
+      // compileAsync builds the programs synchronously, then lets the driver finish them off-thread.
+      gl.compileAsync(scene, camera).catch(() => {})
+      for (const o of hidden) o.visible = false
+    })
+    return () => cancelAnimationFrame(id)
+  }, [gl, scene, camera])
+  return null
+}
+
 function SceneContents({ stage, runKey, paused, reducedMotion, celebrate, quality, onReveal }: Omit<ChristmasSceneProps, 'onReady'>) {
   const still = reducedMotion || paused
   return (
@@ -85,6 +112,7 @@ function SceneContents({ stage, runKey, paused, reducedMotion, celebrate, qualit
       <CameraRig still={still} />
       <Suspense fallback={null}>
         <ReflectionEnvironment />
+        <ShaderPrewarm />
       </Suspense>
       </OpeningDirector>
     </SceneTimeProvider>

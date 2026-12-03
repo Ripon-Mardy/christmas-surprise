@@ -439,6 +439,7 @@ const ARRIVAL: Record<LayoutMode, [number, number, number][]> = {
 /** On-screen width (share of the screen) of the sleigh at its closest point, about 20 units away. */
 const CLOSE_SHARE: Record<LayoutMode, number> = { wide: 0.4, square: 0.5, tall: 0.78 }
 const CLOSE_DIST = 20
+const SLEIGH_LIGHT = 22
 
 const arrivalCurves = new Map<LayoutMode, THREE.CatmullRomCurve3>()
 function getArrivalCurve(mode: LayoutMode) {
@@ -457,6 +458,8 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
   const size = useThree((s) => s.size)
   const outer = useRef<THREE.Group>(null)
   const model = useRef<THREE.Group>(null)
+  const body = useRef<THREE.Group>(null)
+  const light = useRef<THREE.PointLight>(null)
   const emitter = useRef(new THREE.Vector3())
   const emitting = useRef(false)
   const glow = getGlowTexture()
@@ -472,6 +475,12 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
     const g = outer.current
     if (!g || !model.current) return
     const o = opening.current
+    // Toggle the model, but keep the light in the scene (just dimmed): changing the number of
+    // lights makes three.js recompile every lit material, which froze the frame on each pass.
+    const show = (on: boolean) => {
+      if (body.current) body.current.visible = on
+      if (light.current) light.current.intensity = on ? SLEIGH_LIGHT : 0
+    }
 
     const aspect = size.width / Math.max(1, size.height)
     const mode = getLayoutMode(size.width, size.height)
@@ -495,7 +504,7 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
       // A fixed size in the world, so true perspective makes him grow from a glint to a close-up.
       scale = (visibleWidthAt(CLOSE_DIST, camera.fov) * CLOSE_SHARE[mode]) / 5.6
       dir = 1
-      g.visible = true
+      show(true)
       emitting.current = u > 0.015 && u < 0.985
     } else if (o.mode === 'idle') {
       // ── Periodic passes across the finished scene.
@@ -506,7 +515,7 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
       const n = Math.floor(elapsed / cycle)
       const u = (elapsed - n * cycle) / FLIGHT.duration
       const flying = elapsed >= 0 && u <= 1
-      g.visible = flying
+      show(flying)
       emitting.current = flying && u > 0.02 && u < 0.98
       if (!flying) return
 
@@ -522,7 +531,7 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
       ndcToWorld(refCam, tmp.ndc.x, tmp.ndc.y, distAt(u2), tmp.b)
       scale = THREE.MathUtils.clamp((visibleWidthAt(dist, pose.fov) * SLEIGH_SCREEN_SHARE[mode]) / 5.6, 0.9, 2.2)
     } else {
-      g.visible = false
+      show(false)
       emitting.current = false
       return
     }
@@ -544,9 +553,10 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
 
   return (
     <>
-      <group ref={outer} visible={false}>
+      <group ref={outer}>
         {/* Model is built along +X; turn it so +X faces the travel direction (+Z after lookAt). */}
         <group ref={model} rotation={[0, -Math.PI / 2, 0]}>
+          <group ref={body} visible={false}>
           <SleighModel />
           <sprite position={[0.3, 0.4, 0]} scale={[9, 5, 1]}>
             <spriteMaterial map={glow} color="#ffcf8a" transparent opacity={0.16} depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -555,7 +565,8 @@ export const SantaSleigh = memo(function SantaSleigh({ trailCount }: { trailCoun
           <sprite position={[0.3, 0.6, 0]} scale={[3.2, 3.2, 1]}>
             <spriteMaterial map={glow} color="#ffd590" transparent opacity={0.5} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
           </sprite>
-          <pointLight position={[0.8, 2.2, 1.6]} color="#ffd9a8" intensity={22} distance={10} decay={2} />
+          </group>
+          <pointLight ref={light} position={[0.8, 2.2, 1.6]} color="#ffd9a8" intensity={0} distance={10} decay={2} />
         </group>
       </group>
       <SparkleTrail emitter={emitter} emitting={emitting} count={trailCount} />
