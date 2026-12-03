@@ -18,7 +18,7 @@ import {
 import { ChristmasIntro } from "./components/ChristmasIntro";
 import { Countdown } from "./components/Countdown";
 import { CreatorCredit } from "./components/CreatorCredit";
-import { DonationSection } from "./components/DonationSection";
+import { DonateButton, DonationNote } from "./components/DonationSection";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { ShareWithFriends } from "./components/ShareWithFriends";
 import { SceneErrorBoundary } from "./components/ui/SceneErrorBoundary";
@@ -251,11 +251,12 @@ export default function App() {
                     />
                     Replay the Magic
                   </button>
+                  <DonateButton className="w-full max-w-xs sm:w-auto" />
                 </motion.div>
               </div>
             </div>
 
-            <DonationSection />
+            <DonationNote />
             <CreatorCredit />
           </main>
         )}

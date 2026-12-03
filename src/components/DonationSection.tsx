@@ -172,43 +172,53 @@ function DonationDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** "Support Santal Dev": a short message and a Donate button that opens the details. Nothing is sent, stored or verified. */
-export function DonationSection() {
+/** "Donate" button that opens the popup with the details. Nothing is sent, stored or verified. */
+export function DonateButton({ className = '', variant = 'ghost' }: { className?: string; variant?: 'ghost' | 'gold' }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   if (!DONATION.enabled || DONATION.methods.length === 0) return null
 
   return (
-    <section
-      aria-labelledby="donation-heading"
-      className="relative flex min-h-svh w-full flex-col justify-center py-16 sm:py-24"
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ duration: 0.9, ease: EASE }}
-        className="donation-panel relative mx-auto flex max-w-xl flex-col items-center overflow-hidden rounded-3xl px-6 py-7 text-center wide:mx-0 wide:items-start wide:text-left"
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className={`group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-6 text-sm tracking-wide transition active:scale-[0.98] ${
+          variant === 'gold' ? 'btn-gold font-bold hover:brightness-110' : 'btn-ghost font-semibold hover:border-gold/70 hover:bg-night/70'
+        } ${className}`}
       >
-        <span aria-hidden="true" className="mb-4 flex size-11 items-center justify-center rounded-full border border-gold/35 bg-gold/10">
-          <Gift className="size-5 text-gold-bright" strokeWidth={1.6} />
-        </span>
-        <h2 id="donation-heading" className="font-display text-[clamp(1.8rem,5vw,2.4rem)] font-light italic leading-tight text-snow">
-          {DONATION.heading}
-        </h2>
-        <p className="mt-3 text-balance text-[0.98rem] leading-relaxed text-snow/85 sm:text-base">{DONATION.text}</p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          className="btn-gold group mt-6 inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-8 text-sm font-bold tracking-wide transition hover:brightness-110 active:scale-[0.98] sm:text-base"
-        >
-          <HeartHandshake className="size-[18px] transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
-          {DONATION.buttonLabel}
-        </button>
-      </motion.div>
-
+        <HeartHandshake
+          className={`size-4 transition-transform duration-300 group-hover:scale-110 ${variant === 'gold' ? '' : 'text-gold'}`}
+          aria-hidden="true"
+        />
+        {DONATION.buttonLabel}
+      </button>
       <AnimatePresence>{open && <DonationDialog onClose={close} />}</AnimatePresence>
-    </section>
+    </>
+  )
+}
+
+/** Short "Support Santal Dev" note near the bottom of the page (no full-screen height). */
+export function DonationNote() {
+  if (!DONATION.enabled || DONATION.methods.length === 0) return null
+  return (
+    <motion.section
+      aria-labelledby="donation-heading"
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.8, ease: EASE }}
+      className="donation-panel relative mx-auto mt-14 flex w-full max-w-xl flex-col items-center overflow-hidden rounded-3xl px-6 py-7 text-center wide:mx-0 wide:items-start wide:text-left"
+    >
+      <span aria-hidden="true" className="mb-4 flex size-11 items-center justify-center rounded-full border border-gold/35 bg-gold/10">
+        <Gift className="size-5 text-gold-bright" strokeWidth={1.6} />
+      </span>
+      <h2 id="donation-heading" className="font-display text-2xl font-light italic leading-tight text-snow sm:text-3xl">
+        {DONATION.heading}
+      </h2>
+      <p className="mt-3 text-balance text-sm leading-relaxed text-snow/85 sm:text-base">{DONATION.text}</p>
+      <DonateButton variant="gold" className="mt-6 px-8" />
+    </motion.section>
   )
 }
