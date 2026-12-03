@@ -3,13 +3,13 @@ import react from '@vitejs/plugin-react'
 import { existsSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 
-/** Marked placeholder used until a real deployed URL is known. Never a real domain. */
-const PLACEHOLDER_URL = 'https://YOUR_DEPLOYED_DOMAIN'
+/** Production address, used when neither SITE_URL nor Vercel's production domain is set. */
+const PRODUCTION_URL = 'https://christmas-surprise-two.vercel.app'
 
 /**
  * Absolute HTTPS base URL for the link-preview tags in index.html
  * (Facebook requires absolute og:image / og:url).
- * Priority: SITE_URL env var → Vercel's production domain → placeholder.
+ * Priority: SITE_URL env var → Vercel's production domain → PRODUCTION_URL.
  */
 function resolveSiteUrl(): string {
   const explicit = process.env.SITE_URL?.trim()
@@ -22,21 +22,13 @@ function resolveSiteUrl(): string {
   }
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
   if (vercel) return `https://${vercel}`
-  return PLACEHOLDER_URL
+  return PRODUCTION_URL
 }
 
 function siteUrlPlugin(): Plugin {
   const url = resolveSiteUrl()
   return {
     name: 'site-url',
-    configResolved(config) {
-      if (config.command === 'build' && url === PLACEHOLDER_URL) {
-        config.logger.warn(
-          `\n⚠  Link-preview tags use the placeholder ${PLACEHOLDER_URL}.\n` +
-            '   Set SITE_URL=https://your-domain (or deploy on Vercel) so Facebook/Messenger previews work.\n',
-        )
-      }
-    },
     transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', url),
   }
 }
