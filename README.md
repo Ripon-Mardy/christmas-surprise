@@ -167,7 +167,6 @@ src/
     ChristmasIntro.tsx         opening overlay: teaser line, "Open Your Christmas Surprise", countdown teaser
     ChristmasMessage.tsx       headline, supporting and closing text
     Countdown.tsx              four animated cards (no layout shift)
-    ShareButton.tsx            "Send this surprise": Web Share API → clipboard fallback
     ShareWithFriends.tsx       "Share with friends" menu: Facebook, Messenger, Instagram, copy
     AnimationControls.tsx      top-right controls: music + pause/resume animations
     MusicPlayer.tsx            background music (file or music box), play/pause, mute, indicator

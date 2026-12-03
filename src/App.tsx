@@ -20,7 +20,6 @@ import { Countdown } from "./components/Countdown";
 import { CreatorCredit } from "./components/CreatorCredit";
 import { DonationSection } from "./components/DonationSection";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
-import { ShareButton } from "./components/ShareButton";
 import { ShareWithFriends } from "./components/ShareWithFriends";
 import { SceneErrorBoundary } from "./components/ui/SceneErrorBoundary";
 import { SceneFallback } from "./components/ui/SceneFallback";
@@ -241,7 +240,6 @@ export default function App() {
                   className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row"
                 >
                   <ShareWithFriends className="w-full max-w-xs sm:w-auto" />
-                  <ShareButton className="w-full max-w-xs sm:w-auto" />
                   <button
                     type="button"
                     onClick={replay}
