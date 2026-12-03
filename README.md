@@ -111,24 +111,16 @@ Link-preview crawlers don't run JavaScript, so the Open Graph tags are static in
 | --- | --- |
 | `og:title` | A Little Christmas Surprise 🎄 |
 | `og:description` | Someone sent you a little Christmas magic. Open it! |
-| `og:image` | `/og-image-v2.jpg` (1200×630 JPG: Santa's sleigh, lights, snow and "Christmas is Almost Here!") |
+| `og:image` | https://christmas-surprise-two.vercel.app/christmas-preview.jpg (1200×630 JPG: Santa's sleigh, lights, snow and "Christmas is Almost Here!") |
 | `og:url` | https://christmas-surprise-two.vercel.app/ |
 | `og:type` | website |
 
 **To change the title or description,** edit them in `index.html`: the title is in `<title>`, `og:title` and `twitter:title`; the description is in `meta name="description"`, `og:description` and `twitter:description`. Keep each set matching.
 
-**The URL is filled in at build time.** Facebook requires absolute URLs, so `%SITE_URL%` in `index.html` is replaced during `npm run build`:
-
-1. If the `SITE_URL` environment variable is set, it is used, e.g. `SITE_URL=https://merry.example.com npm run build`.
-2. Otherwise, on Vercel, your project's production domain is used automatically (`VERCEL_PROJECT_PRODUCTION_URL`).
-3. Otherwise the production URL `https://christmas-surprise-two.vercel.app` is used (`PRODUCTION_URL` in `vite.config.ts`).
-
-`SITE_URL` must be a public `https://` address. The build stops with an error for `http://` or localhost URLs, because Facebook can't fetch those.
-
-For a custom domain on Vercel, add `SITE_URL` under **Project → Settings → Environment Variables** and redeploy.
+**The URLs are absolute and written out in `index.html`** (`https://christmas-surprise-two.vercel.app/...`), because Facebook requires absolute `og:url` / `og:image`. If the site moves to another domain, change every one of them there.
 
 **To change the preview image,** do either of these:
-- Replace `public/og-image-v2.jpg` with your own 1200×630 JPG, keeping the same name.
+- Add your own 1200×630 JPG (under 8 MB) to `public/` under a **new file name**, and point `og:image`, `og:image:secure_url` and `twitter:image` in `index.html` at it. Facebook caches images by URL, so reusing a name can keep the old picture.
 - Or use a screenshot of the scene: run `npm run build && npm run preview`, then in a second terminal run `npm run capture:preview`. It writes `public/images/christmas-preview.jpg`; point `og:image` and `twitter:image` in `index.html` at that file to use it.
 
 **After deploying,** paste your URL into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and click **Scrape Again**. Facebook caches previews, so do this again whenever you change the tags or the image.
@@ -189,7 +181,7 @@ src/
   hooks/                       useChristmasCountdown, useReducedMotion, useMusicPlayer
   utils/                       countdown maths, device quality tiers, music box
 public/
-  og-image-v2.jpg               Open Graph image (Facebook / Messenger preview)
+  christmas-preview.jpg         Open Graph image (Facebook / Messenger preview)
   images/christmas-preview.jpg  Screenshot of the scene (alternative preview image)
   images/apple-touch-icon.png   home-screen icon
   favicon.svg
