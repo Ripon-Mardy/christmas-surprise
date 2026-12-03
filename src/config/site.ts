@@ -32,9 +32,9 @@ export const MESSAGES = {
     button: 'Open Your Christmas Surprise',
   },
   eyebrow: 'A little surprise for you',
-  headline: 'Christmas is Almost Here.',
-  supporting:
-    'May your days be filled with warmth, wonder, and a little Christmas magic.',
+  /** Shown in golden script, with a red ribbon beneath. */
+  headline: 'Christmas is Almost Here!',
+  supporting: 'A Magical Christmas Experience Awaits You',
   additional: 'Wishing you a season full of joy, love, and beautiful surprises.',
   countdownLabel: 'Until Christmas morning',
   complete: {

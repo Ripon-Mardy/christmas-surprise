@@ -6,6 +6,7 @@ import type { QualitySettings } from '../../utils/device'
 import { CameraRig } from './CameraRig'
 import { getIntroCameraPose, getLayoutMode } from './cameraPoses'
 import { ChristmasTree } from './ChristmasTree'
+import { ChristmasVillage } from './ChristmasVillage'
 import { Landscape } from './Landscape'
 import { CelebrationBursts, RevealBurst, TreeMotes } from './MagicParticles'
 import { NightSky, SKY_COLORS } from './NightSky'
@@ -13,6 +14,7 @@ import { SantaSleigh } from './SantaSleigh'
 import { OpeningDirector, useOpening, type OpeningStage } from './opening'
 import { SceneTimeProvider } from './shared'
 import { Snowfall } from './Snowfall'
+import { Snowman } from './Snowman'
 
 export interface ChristmasSceneProps {
   /** 'waiting' for the click, 'arriving' while Santa flies in, 'revealed' in phase two. */
@@ -102,6 +104,8 @@ function SceneContents({ stage, runKey, paused, reducedMotion, celebrate, qualit
 
       <NightSky starCount={quality.starCount} />
       <Landscape forestCount={quality.forestCount} />
+      <ChristmasVillage />
+      <Snowman />
       <ChristmasTree branchCount={quality.branchCount} celebrate={celebrate} />
       <TreeMotes count={quality.tier === 'low' ? 40 : quality.tier === 'medium' ? 70 : 110} />
       <Snowfall count={quality.snowCount} />

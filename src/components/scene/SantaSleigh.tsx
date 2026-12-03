@@ -140,8 +140,9 @@ function Santa() {
         <boxGeometry args={[0.04, 0.11, 0.14]} />
         <meshStandardMaterial color={C.gold} metalness={0.9} roughness={0.25} />
       </mesh>
-      {/* Arms reaching for the reins */}
-      {[0.32, -0.32].map((z) => (
+      {/* One hand on the reins, the other waving */}
+      <WavingArm />
+      {[-0.32].map((z) => (
         <group key={z}>
           <Limb from={[0.0, 1.22, z]} to={[0.42, 1.02, z * 0.75]} radius={0.085} color={C.santaRed} roughness={0.75} />
           <mesh position={[0.45, 1.01, z * 0.73]} rotation={[0, 0, Math.PI / 2.4]}>
@@ -208,6 +209,41 @@ function Santa() {
         <boxGeometry args={[0.2, 0.18, 0.2]} />
         <meshStandardMaterial color={C.gold} metalness={0.6} roughness={0.3} />
       </mesh>
+    </group>
+  )
+}
+
+/** Santa's raised arm, waving in bursts: a few cheerful waves, then a rest with the hand still up. */
+function WavingArm() {
+  const time = useSceneTime()
+  const arm = useRef<THREE.Group>(null)
+  const hand = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const t = time.current
+    // Waves for about half of every 5 s, easing in and out.
+    const burst = THREE.MathUtils.smoothstep(Math.sin((t * Math.PI * 2) / 5), -0.2, 0.4)
+    if (arm.current) arm.current.rotation.z = -0.15 + Math.sin(t * 8) * 0.32 * burst
+    if (hand.current) hand.current.rotation.z = Math.sin(t * 8 - 0.8) * 0.35 * burst
+  })
+  return (
+    <group ref={arm} position={[0.02, 1.24, 0.3]}>
+      <Limb from={[0, 0, 0]} to={[0.12, 0.4, 0.1]} radius={0.085} color={C.santaRed} roughness={0.75} />
+      <group ref={hand} position={[0.12, 0.4, 0.1]}>
+        <Limb from={[0, 0, 0]} to={[0.04, 0.3, 0.04]} radius={0.075} color={C.santaRed} roughness={0.75} />
+        <mesh position={[0.04, 0.32, 0.04]}>
+          <torusGeometry args={[0.075, 0.035, 6, 14]} />
+          <meshStandardMaterial color={C.fur} roughness={1} />
+        </mesh>
+        {/* Mitten with a thumb */}
+        <mesh position={[0.05, 0.43, 0.04]} scale={[0.75, 1.1, 0.6]}>
+          <sphereGeometry args={[0.085, 12, 10]} />
+          <meshStandardMaterial color={C.belt} roughness={0.6} />
+        </mesh>
+        <mesh position={[0.12, 0.4, 0.04]} scale={[0.5, 0.7, 0.5]}>
+          <sphereGeometry args={[0.06, 8, 6]} />
+          <meshStandardMaterial color={C.belt} roughness={0.6} />
+        </mesh>
+      </group>
     </group>
   )
 }

@@ -1,6 +1,7 @@
 import { motion, type Variants } from 'framer-motion'
 import { forwardRef } from 'react'
 import { MESSAGES } from '../config/site'
+import { ChristmasTypography, Ribbon } from './ChristmasTypography'
 
 const container: Variants = {
   hidden: {},
@@ -10,19 +11,6 @@ const container: Variants = {
 const item: Variants = {
   hidden: { opacity: 0, y: 18, filter: 'blur(8px)' },
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 1.1, ease: [0.22, 1, 0.36, 1] } },
-}
-
-/** Renders the last two words of the headline in gold, whatever the wording. */
-function AccentHeadline({ text }: { text: string }) {
-  const words = text.trim().split(/\s+/)
-  const accent = words.slice(-2).join(' ')
-  const lead = words.slice(0, -2).join(' ')
-  return (
-    <>
-      {lead && `${lead} `}
-      <span className="gold-text">{accent}</span>
-    </>
-  )
 }
 
 interface Props {
@@ -39,22 +27,10 @@ export const ChristmasMessage = forwardRef<HTMLHeadingElement, Props>(function C
       <motion.p variants={item} className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.36em] text-gold sm:mb-4 sm:text-xs">
         {MESSAGES.eyebrow}
       </motion.p>
-      <motion.h1
-        ref={ref}
-        tabIndex={-1}
-        variants={item}
-        className="font-display text-[clamp(2.4rem,8.5vw,5.6rem)] wide:text-[clamp(2.4rem,min(5.4vw,9.5vh),5.8rem)] font-light italic leading-[0.98] tracking-[-0.015em] text-snow outline-none"
-        style={{ fontVariationSettings: '"SOFT" 100, "WONK" 0, "opsz" 144' }}
-      >
-        {complete ? (
-          <span className="gold-text not-italic">{headline}</span>
-        ) : (
-          <AccentHeadline text={headline} />
-        )}
-      </motion.h1>
-      <motion.p variants={item} className="mx-auto mt-4 max-w-xl text-balance wide:mx-0 text-[0.98rem] leading-relaxed text-snow/85 sm:mt-5 sm:text-lg">
-        {supporting}
-      </motion.p>
+      <ChristmasTypography ref={ref} text={headline} delay={0.35} />
+      <div className="mt-3 sm:mt-4">
+        <Ribbon delay={1.5}>{supporting}</Ribbon>
+      </div>
     </motion.header>
   )
 })

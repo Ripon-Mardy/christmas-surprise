@@ -93,6 +93,8 @@ function SnowLayer({ count, layer }: { count: number; layer: SnowLayerConfig }) 
     material.uniforms.uTime.value = time.current
     material.uniforms.uPixelRatio.value = dpr
     material.uniforms.uGlow.value = opening.current.lit
+    // Snow begins gently as the night fades in.
+    material.uniforms.uOpacity.value = layer.opacity * THREE.MathUtils.smoothstep(opening.current.dawn, 0.15, 1)
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} />

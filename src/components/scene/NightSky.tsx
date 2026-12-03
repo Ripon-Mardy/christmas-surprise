@@ -1,7 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { configurePoseCamera, getLayoutMode, getMoonNdc, ndcToWorld } from './cameraPoses'
+import { useOpening } from './opening'
 import { getGlowTexture, mulberry32, SOFT_POINT_FRAG, useDisposable, useSceneTime } from './shared'
 
 export const SKY_COLORS = {
@@ -11,7 +12,9 @@ export const SKY_COLORS = {
   fog: '#13254a',
 }
 
-const MOON_DISTANCE = 170
+/** Beyond the mountains (≤ 180) but inside the sky dome (260), so peaks can only pass in front of it. */
+const MOON_DISTANCE = 236
+const MOON_RADIUS = 13
 
 /** Gradient dome with a faint moon glow baked into the sky. */
 function SkyDome({ moonDir }: { moonDir: THREE.Vector3 }) {
@@ -86,14 +89,16 @@ function TwinklingStars({ count }: { count: number }) {
       depthWrite: false,
       fog: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 } },
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uFade: { value: 0 } },
       vertexShader: /* glsl */ `
         attribute vec4 aData;
-        uniform float uTime; uniform float uPixelRatio;
+        uniform float uTime; uniform float uPixelRatio; uniform float uFade;
         varying float vAlpha; varying float vWarm;
         void main() {
           float tw = 0.65 + 0.35 * sin(uTime * aData.z + aData.y);
-          vAlpha = tw * smoothstep(0.03, 0.2, normalize(position).y);
+          // Stars come out one by one as the night fades in (bright ones first).
+          float appear = smoothstep(aData.y / 6.2832 * 0.7, aData.y / 6.2832 * 0.7 + 0.3, uFade + (aData.x > 2.3 ? 0.2 : 0.0));
+          vAlpha = tw * appear * smoothstep(0.03, 0.2, normalize(position).y);
           vWarm = aData.w;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = aData.x * uPixelRatio * (0.85 + 0.3 * tw);
@@ -116,9 +121,11 @@ function TwinklingStars({ count }: { count: number }) {
   useDisposable(geometry, material)
 
   const dpr = useThree((s) => s.viewport.dpr)
+  const opening = useOpening()
   useFrame(() => {
     material.uniforms.uTime.value = time.current
     material.uniforms.uPixelRatio.value = dpr
+    material.uniforms.uFade.value = opening.current.dawn * 1.15
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={-9} />
@@ -159,19 +166,116 @@ function Moon({ direction }: { direction: THREE.Vector3 }) {
   useDisposable(texture)
   const glow = getGlowTexture()
   const pos = useMemo(() => direction.clone().multiplyScalar(MOON_DISTANCE), [direction])
+  const opening = useOpening()
+  const time = useSceneTime()
+  const disc = useRef<THREE.MeshBasicMaterial>(null)
+  const halo = useRef<THREE.SpriteMaterial>(null)
+  const wash = useRef<THREE.SpriteMaterial>(null)
+  const DISC = useMemo(() => new THREE.Color('#fff6e2'), [])
+
+  useFrame(() => {
+    // The moon slowly brightens as the night fades in, then breathes very gently.
+    const k = THREE.MathUtils.smootherstep(opening.current.dawn, 0, 1)
+    const breathe = 1 + Math.sin(time.current * 0.35) * 0.06
+    disc.current?.color.copy(DISC).multiplyScalar(0.35 + 1.2 * k)
+    if (halo.current) halo.current.opacity = 0.55 * k * breathe
+    if (wash.current) wash.current.opacity = 0.26 * k * breathe
+  })
 
   return (
     <group position={pos}>
       <mesh>
-        <sphereGeometry args={[7, 48, 32]} />
-        <meshBasicMaterial map={texture} fog={false} toneMapped={false} color="#fff6e2" />
+        <sphereGeometry args={[MOON_RADIUS, 48, 32]} />
+        <meshBasicMaterial ref={disc} map={texture} fog={false} toneMapped={false} color="#fff6e2" />
       </mesh>
-      <sprite scale={[48, 48, 1]} renderOrder={-8}>
-        <spriteMaterial map={glow} color="#b9c9ee" transparent opacity={0.4} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
+      <sprite scale={[MOON_RADIUS * 6.5, MOON_RADIUS * 6.5, 1]} renderOrder={-8}>
+        <spriteMaterial ref={halo} map={glow} color="#b9c9ee" transparent opacity={0.4} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <sprite scale={[110, 110, 1]} renderOrder={-8}>
-        <spriteMaterial map={glow} color="#5d74b3" transparent opacity={0.18} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
+      <sprite scale={[MOON_RADIUS * 15, MOON_RADIUS * 15, 1]} renderOrder={-8}>
+        <spriteMaterial ref={wash} map={glow} color="#5d74b3" transparent opacity={0.18} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
       </sprite>
+    </group>
+  )
+}
+
+/** A soft wisp of cloud, painted once from overlapping blobs. */
+function makeCloudTexture() {
+  const w = 512
+  const h = 192
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  const rand = mulberry32(42)
+  for (let i = 0; i < 46; i++) {
+    // Blobs cluster along a long, slightly arched band, thinning towards the ends.
+    const u = rand()
+    const x = w * (0.1 + 0.8 * u)
+    const y = h * (0.55 - Math.sin(u * Math.PI) * 0.12 + (rand() - 0.5) * 0.18)
+    const r = h * (0.12 + rand() * 0.22) * (0.55 + Math.sin(u * Math.PI) * 0.6)
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, 'rgba(255,255,255,0.26)')
+    g.addColorStop(0.6, 'rgba(255,255,255,0.1)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+const CLOUDS = 9
+const CLOUD_DISTANCE = 140
+
+/** A few moonlit clouds drifting slowly across the sky (and, now and then, over the moon). */
+function Clouds() {
+  const time = useSceneTime()
+  const opening = useOpening()
+  const group = useRef<THREE.Group>(null)
+  const { texture, clouds } = useMemo(() => {
+    const texture = makeCloudTexture()
+    const rand = mulberry32(17)
+    const clouds = Array.from({ length: CLOUDS }, (_, i) => {
+      const angle = -Math.PI / 2 + ((i + rand() * 0.6) / CLOUDS - 0.5) * Math.PI * 1.6
+      const elev = THREE.MathUtils.degToRad(9 + rand() * 22)
+      const w = 70 + rand() * 60
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        color: new THREE.Color('#8196cc').lerp(new THREE.Color('#d0daf2'), rand() * 0.6),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        fog: false,
+        rotation: (rand() - 0.5) * 0.12,
+      })
+      return {
+        material,
+        opacity: 0.2 + rand() * 0.22,
+        position: new THREE.Vector3(
+          Math.cos(angle) * Math.cos(elev) * CLOUD_DISTANCE,
+          Math.sin(elev) * CLOUD_DISTANCE,
+          Math.sin(angle) * Math.cos(elev) * CLOUD_DISTANCE,
+        ),
+        scale: [w * (rand() < 0.5 ? -1 : 1), w * (0.3 + rand() * 0.1), 1] as [number, number, number],
+      }
+    })
+    return { texture, clouds }
+  }, [])
+  useDisposable(texture, ...clouds.map((c) => c.material))
+
+  useFrame(() => {
+    // A very slow drift: the whole layer turns about the sky (~1° every 12 s).
+    if (group.current) group.current.rotation.y = time.current * 0.0015
+    const k = opening.current.dawn
+    for (const c of clouds) c.material.opacity = c.opacity * k
+  })
+
+  return (
+    <group ref={group}>
+      {clouds.map((c, i) => (
+        <sprite key={i} material={c.material} position={c.position} scale={c.scale} renderOrder={-7} />
+      ))}
     </group>
   )
 }
@@ -192,6 +296,7 @@ export function NightSky({ starCount }: { starCount: number }) {
       <SkyDome moonDir={moonDir} />
       <TwinklingStars count={starCount} />
       <Moon direction={moonDir} />
+      <Clouds />
       {/* Cool moonlight from the moon's direction */}
       <directionalLight position={moonDir.clone().multiplyScalar(50)} color="#9fb6ff" intensity={0.9} />
     </>

@@ -7,19 +7,23 @@ import { useSceneTime } from './shared'
  * ─────────────────────────────────────────────────────────────
  *  The opening, in two phases.
  * ─────────────────────────────────────────────────────────────
- *  Phase one  dark sky, moon, stars and snow; the teaser line and the
- *             "Open Your Christmas Surprise" button. The scene waits here.
+ *  Phase one  "The magical night": out of the dark, the stars fade in, the snow
+ *             begins and the moon slowly brightens (OPENING.dawnSeconds); the teaser
+ *             line and the "Open Your Christmas Surprise" button. The scene waits here.
  *
  *  On click (seconds after the click):
  *  0.2  the camera starts gliding down from the sky towards the tree
  *  0.3  Santa's sleigh appears far away and flies towards the camera on a curved path
  *  …    he swoops close past the camera while the tree lights switch on one by one
+ *       and the village windows light up house by house
  *  ~6   as he flies off, the star ignites with a burst of gold → phase two:
  *       the headline and countdown reveal. Later he returns every so often.
  *
  * "Replay the Magic" rewinds to the sky and plays the flight again.
  */
 export const OPENING = {
+  /** Seconds for the night to fade in on first load (stars, moon, snow). */
+  dawnSeconds: 3.2,
   cameraStart: 0.2,
   /** Seconds the camera glide takes. */
   cameraSeconds: 6.2,
@@ -38,6 +42,8 @@ export type OpeningStage = 'waiting' | 'arriving' | 'revealed'
 
 export interface OpeningState {
   mode: 'opening' | 'rewind' | 'idle'
+  /** First-load fade-in of the night, 0 → 1 (always 1 when paused / reduced motion). */
+  dawn: number
   /** Seconds since the visitor pressed the button (this run). */
   t: number
   /** Camera progress 0 → 1 (sky → tree), linear; consumers ease it. */
@@ -81,7 +87,7 @@ interface DirectorProps {
 export function OpeningDirector({ stage, runKey, still, onReveal, children }: DirectorProps) {
   const time = useSceneTime()
   const invalidate = useThree((s) => s.invalidate)
-  const state = useRef<OpeningState>({ mode: 'opening', t: 0, cam: 0, camRate: 0, lit: 0, flight: -1, burstAt: -1, idleSince: 0, run: runKey })
+  const state = useRef<OpeningState>({ mode: 'opening', dawn: 0, t: 0, cam: 0, camRate: 0, lit: 0, flight: -1, burstAt: -1, idleSince: 0, run: runKey })
   const revealed = useRef(false)
   const props = useRef({ stage, still, onReveal })
   useEffect(() => {
@@ -106,6 +112,8 @@ export function OpeningDirector({ stage, runKey, still, onReveal, children }: Di
     const { stage, still, onReveal } = props.current
     const dt = Math.min(delta, 1 / 20)
     const now = time.current
+
+    s.dawn = still ? 1 : Math.min(1, s.dawn + dt / OPENING.dawnSeconds)
 
     const reveal = () => {
       if (revealed.current) return

@@ -13,6 +13,51 @@ function rolling(x: number, z: number) {
   )
 }
 
+/** Height of the snow surface at (x, z) — the clearing round the tree stays gently flat. */
+export function groundHeight(x: number, z: number) {
+  const d = Math.hypot(x, z)
+  return rolling(x, z) * THREE.MathUtils.smoothstep(d, 7, 34) + (d > 60 ? (d - 60) * 0.04 : 0) - 0.02
+}
+
+/** A snowy pine (four frosted tiers and a trunk) as one vertex-coloured geometry. */
+export function createPineGeometry() {
+  const tiers: THREE.BufferGeometry[] = []
+  const green = new THREE.Color('#0f3b2b')
+  const frost = new THREE.Color('#dfe9f5')
+  for (let t = 0; t < 4; t++) {
+    const r = 1.25 - t * 0.25
+    const g = new THREE.ConeGeometry(r, 1.5, 8, 4).toNonIndexed()
+    g.translate(0, 1.1 + t * 0.8, 0)
+    const pos = g.attributes.position as THREE.BufferAttribute
+    const colors = new Float32Array(pos.count * 3)
+    const c = new THREE.Color()
+    const minY = 1.1 + t * 0.8 - 0.75
+    for (let v = 0; v < pos.count; v++) {
+      // Snow sits on the upper face of each tier.
+      const local = (pos.getY(v) - minY) / 1.5
+      c.copy(green).lerp(frost, local > 0.7 ? 0.6 : 0.02)
+      colors.set([c.r, c.g, c.b], v * 3)
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    g.deleteAttribute('uv')
+    tiers.push(g)
+  }
+  const trunk = new THREE.CylinderGeometry(0.14, 0.18, 0.8, 6).toNonIndexed()
+  trunk.translate(0, 0.4, 0)
+  trunk.deleteAttribute('uv')
+  const tc = new Float32Array(trunk.attributes.position.count * 3).fill(0.12)
+  trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3))
+  const geometry = mergeGeometries([...tiers, trunk])!
+  tiers.forEach((g) => g.dispose())
+  trunk.dispose()
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+export function createPineMaterial() {
+  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, envMapIntensity: 0 })
+}
+
 function SnowGround() {
   const geometry = useMemo(() => {
     const g = new THREE.PlaneGeometry(420, 420, 160, 160)
@@ -121,38 +166,8 @@ function Mountains() {
 /** Instanced snowy pines that give the clearing a sense of place and depth. */
 function Forest({ count }: { count: number }) {
   const { geometry, material, matrices } = useMemo(() => {
-    const tiers: THREE.BufferGeometry[] = []
-    const green = new THREE.Color('#0f3b2b')
-    const frost = new THREE.Color('#dfe9f5')
-    for (let t = 0; t < 4; t++) {
-      const r = 1.25 - t * 0.25
-      const g = new THREE.ConeGeometry(r, 1.5, 8, 4).toNonIndexed()
-      g.translate(0, 1.1 + t * 0.8, 0)
-      const pos = g.attributes.position as THREE.BufferAttribute
-      const colors = new Float32Array(pos.count * 3)
-      const c = new THREE.Color()
-      const minY = 1.1 + t * 0.8 - 0.75
-      for (let v = 0; v < pos.count; v++) {
-        // Snow sits on the upper face of each tier.
-        const local = (pos.getY(v) - minY) / 1.5
-        c.copy(green).lerp(frost, local > 0.7 ? 0.6 : 0.02)
-        colors.set([c.r, c.g, c.b], v * 3)
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-      g.deleteAttribute('uv')
-      tiers.push(g)
-    }
-    const trunk = new THREE.CylinderGeometry(0.14, 0.18, 0.8, 6).toNonIndexed()
-    trunk.translate(0, 0.4, 0)
-    trunk.deleteAttribute('uv')
-    const tc = new Float32Array(trunk.attributes.position.count * 3).fill(0.12)
-    trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3))
-    const geometry = mergeGeometries([...tiers, trunk])!
-    tiers.forEach((g) => g.dispose())
-    trunk.dispose()
-    geometry.computeVertexNormals()
-
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, envMapIntensity: 0 })
+    const geometry = createPineGeometry()
+    const material = createPineMaterial()
 
     const rand = mulberry32(99)
     const matrices: THREE.Matrix4[] = []
